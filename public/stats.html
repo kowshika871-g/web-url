@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Link Stats</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-6">
+      <h1 class="text-3xl font-bold text-gray-900">Link Statistics</h1>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="mb-4">
+      <a href="/" class="text-blue-600 hover:underline">← Back to Dashboard</a>
+    </div>
+
+    <div id="loadingState" class="bg-white rounded-lg shadow p-8 text-center text-gray-500">
+      Loading stats...
+    </div>
+
+    <div id="errorState" class="bg-white rounded-lg shadow p-8 text-center text-red-600 hidden">
+      Link not found
+    </div>
+
+    <div id="statsContainer" class="hidden space-y-6">
+      <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-2xl font-semibold mb-4">Short Code</h2>
+        <div class="flex items-center space-x-4">
+          <code id="shortCode" class="text-3xl font-mono text-blue-600"></code>
+          <button onclick="copyShortUrl()" class="text-gray-400 hover:text-gray-600 text-2xl" title="Copy short URL">
+            📋
+          </button>
+        </div>
+        <p id="shortUrl" class="text-sm text-gray-500 mt-2"></p>
+      </div>
+
+      <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-semibold mb-2">Target URL</h2>
+        <a id="targetUrl" href="#" target="_blank" class="text-blue-600 hover:underline break-all"></a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-lg shadow p-6">
+          <h3 class="text-sm font-medium text-gray-500 mb-2">Total Clicks</h3>
+          <p id="totalClicks" class="text-4xl font-bold text-gray-900">0</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+          <h3 class="text-sm font-medium text-gray-500 mb-2">Last Clicked</h3>
+          <p id="lastClicked" class="text-lg text-gray-900">Never</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+          <h3 class="text-sm font-medium text-gray-500 mb-2">Created</h3>
+          <p id="createdAt" class="text-lg text-gray-900">-</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-semibold mb-4">Actions</h2>
+        <div class="space-x-4">
+          <a id="visitLink" href="#" target="_blank" 
+            class="inline-block bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700">
+            Visit Link
+          </a>
+          <button onclick="deleteLink()" 
+            class="inline-block bg-red-600 text-white px-6 py-2 rounded-md hover:bg-red-700">
+            Delete Link
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-white shadow mt-8">
+    <div class="max-w-7xl mx-auto px-4 py-4 text-center text-gray-600">
+      <p>URL Shortener v1.0</p>
+    </div>
+  </footer>
+
+  <script>
+    const API_BASE = 'http://localhost:5001';
+    const code = window.location.pathname.split('/').pop();
+    let linkData = null;
+
+    async function loadStats() {
+      try {
+        const res = await fetch(`${API_BASE}/api/links/${code}`);
+        
+        if (!res.ok) {
+          document.getElementById('loadingState').classList.add('hidden');
+          document.getElementById('errorState').classList.remove('hidden');
+          return;
+        }
+
+        linkData = await res.json();
+        
+        document.getElementById('shortCode').textContent = linkData.code;
+        document.getElementById('shortUrl').textContent = `${API_BASE}/${linkData.code}`;
+        document.getElementById('targetUrl').textContent = linkData.url;
+        document.getElementById('targetUrl').href = linkData.url;
+        document.getElementById('totalClicks').textContent = linkData.clicks;
+        document.getElementById('lastClicked').textContent = linkData.lastClicked 
+          ? new Date(linkData.lastClicked).toLocaleString() 
+          : 'Never';
+        document.getElementById('createdAt').textContent = new Date(linkData.createdAt).toLocaleString();
+        document.getElementById('visitLink').href = `${API_BASE}/${linkData.code}`;
+
+        document.getElementById('loadingState').classList.add('hidden');
+        document.getElementById('statsContainer').classList.remove('hidden');
+      } catch (error) {
+        document.getElementById('loadingState').textContent = 'Error loading stats';
+      }
+    }
+
+    async function copyShortUrl() {
+      const url = `${window.location.origin}/${code}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        alert('Copied to clipboard!');
+      } catch (err) {
+        alert('Failed to copy');
+      }
+    }
+
+    async function deleteLink() {
+      if (!confirm(`Delete link ${code}?`)) return;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/links/${code}`, { method: 'DELETE' });
+        if (res.ok) {
+          alert('Link deleted');
+          window.location.href = '/';
+        } else {
+          alert('Failed to delete link');
+        }
+      } catch (error) {
+        alert('Error deleting link');
+      }
+    }
+
+    loadStats();
+  </script>
+</body>
+</html>
